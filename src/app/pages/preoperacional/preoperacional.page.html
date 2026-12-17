@@ -45,6 +45,16 @@
           <div class="form-card">
             <div class="field"><label>Agente de campo</label><div class="ro">{{ nombreAgente }}</div></div>
             <div class="field"><label>Fecha</label><div class="ro mono">{{ cfg.hoy }}</div></div>
+            <div class="field">
+              <label>Departamento <span class="opt-t">(opcional)</span></label>
+              <button type="button" class="pick" [class.empty]="!departamento" (click)="abrirSelector('departamento')">
+                <span>{{ departamento?.nombre || 'Seleccione' }}</span><ion-icon name="chevron-down-outline"></ion-icon></button>
+            </div>
+            <div class="field">
+              <label>Ciudad <span class="opt-t">(opcional)</span></label>
+              <button type="button" class="pick" [class.empty]="!ciudad" [disabled]="!departamento" (click)="abrirSelector('ciudad')">
+                <span>{{ ciudad?.nombre || (departamento ? 'Seleccione' : 'Elija primero el departamento') }}</span><ion-icon name="chevron-down-outline"></ion-icon></button>
+            </div>
             <div class="field-row">
               <div class="field">
                 <label>Placa</label>
@@ -120,19 +130,6 @@
               <p class="pf-err" *ngIf="errores[id + '_ev']">{{ errores[id + '_ev'] }}</p>
             </div>
           </section>
-          <!-- ═══ UBICACIÓN: último campo antes de guardar (opcional) ═══ -->
-          <div class="form-card" *ngIf="esUltimaPregunta">
-            <div class="field">
-              <label>Departamento (opcional)</label>
-              <button type="button" class="pick" [class.empty]="!departamento" [disabled]="enviando" (click)="abrirSelector('departamento')">
-                <span>{{ departamento?.nombre || 'Seleccione' }}</span><ion-icon name="chevron-down-outline"></ion-icon></button>
-            </div>
-            <div class="field">
-              <label>Ciudad (opcional)</label>
-              <button type="button" class="pick" [class.empty]="!ciudad" [disabled]="enviando || !departamento" (click)="abrirSelector('ciudad')">
-                <span>{{ ciudad?.nombre || (departamento ? 'Seleccione' : 'Elija primero el departamento') }}</span><ion-icon name="chevron-down-outline"></ion-icon></button>
-            </div>
-          </div>
           <p class="pf-err" *ngIf="errores['general']">{{ errores['general'] }}</p>
         </ng-container>
 

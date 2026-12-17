@@ -38,7 +38,7 @@ export class PreoperacionalPage implements OnInit, OnDestroy {
   errores: Record<string, string> = {};
 
   datos = { placa: '', km: '' };
-  /** Departamento y ciudad: opcionales, último campo antes de guardar. */
+  /** Departamento y ciudad: opcionales, al comienzo del formulario. */
   ubicaciones: { departamentos: Lugar[]; ciudades: (Lugar & { departamento: string })[] } = { departamentos: [], ciudades: [] };
   departamento: Lugar | null = null;
   ciudad: Lugar | null = null;
@@ -91,7 +91,14 @@ export class PreoperacionalPage implements OnInit, OnDestroy {
       this.cfg = await this.api.getPreopConfig();
       this.datos.placa = localStorage.getItem(PLACA_KEY) ?? '';
       // Es opcional: si la lista no carga, el formulario se puede enviar igual.
-      this.api.getPreopUbicaciones().then((u) => (this.ubicaciones = u)).catch(() => this.toast('No se pudo cargar la lista de departamentos.'));
+      this.api.getPreopUbicaciones().then((u) => {
+        this.ubicaciones = u;
+        // Ubicación ya guardada de la persona: llega elegida (la puede cambiar).
+        if (u.propia && !this.departamento) {
+          this.departamento = u.departamentos.find((d: Lugar) => d.codigo === u.propia.departamento) ?? null;
+          this.ciudad = u.ciudades.find((c: Lugar) => c.codigo === u.propia.ciudad) ?? null;
+        }
+      }).catch(() => this.toast('No se pudo cargar la lista de departamentos.'));
     } catch (e) {
       this.errorCarga = this.msg(e);
     } finally {
@@ -422,7 +429,6 @@ export class PreoperacionalPage implements OnInit, OnDestroy {
   nueva() {
     this.liberarFotos();
     this.resp = {}; this.textos = {}; this.errores = {};
-    this.departamento = null; this.ciudad = null;
     this.datos.km = ''; this.resultado = null; this.cerrado = false;
     this.mantEstado = null;
     this.inicio = new Date().toISOString();
