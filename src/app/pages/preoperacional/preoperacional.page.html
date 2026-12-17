@@ -120,6 +120,19 @@
               <p class="pf-err" *ngIf="errores[id + '_ev']">{{ errores[id + '_ev'] }}</p>
             </div>
           </section>
+          <!-- ═══ UBICACIÓN: último campo antes de guardar (opcional) ═══ -->
+          <div class="form-card" *ngIf="esUltimaPregunta">
+            <div class="field">
+              <label>Departamento (opcional)</label>
+              <button type="button" class="pick" [class.empty]="!departamento" [disabled]="enviando" (click)="abrirSelector('departamento')">
+                <span>{{ departamento?.nombre || 'Seleccione' }}</span><ion-icon name="chevron-down-outline"></ion-icon></button>
+            </div>
+            <div class="field">
+              <label>Ciudad (opcional)</label>
+              <button type="button" class="pick" [class.empty]="!ciudad" [disabled]="enviando || !departamento" (click)="abrirSelector('ciudad')">
+                <span>{{ ciudad?.nombre || (departamento ? 'Seleccione' : 'Elija primero el departamento') }}</span><ion-icon name="chevron-down-outline"></ion-icon></button>
+            </div>
+          </div>
           <p class="pf-err" *ngIf="errores['general']">{{ errores['general'] }}</p>
         </ng-container>
 
@@ -174,4 +187,27 @@
       </ng-container>
     </div>
   </div>
+
+  <ion-modal [isOpen]="!!selector" (didDismiss)="selector = null">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>{{ selector === 'ciudad' ? 'Ciudad' : 'Departamento' }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="elegir(null)">Limpiar</ion-button>
+            <ion-button (click)="selector = null">Cerrar</ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+        <ion-toolbar>
+          <ion-searchbar placeholder="Buscar" [ngModel]="filtro" (ngModelChange)="filtro = $event || ''"></ion-searchbar>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content>
+        <ion-list>
+          <ion-item button *ngFor="let o of opciones" (click)="elegir(o)"><ion-label>{{ o.nombre }}</ion-label></ion-item>
+          <ion-item *ngIf="!opciones.length"><ion-label>Sin resultados</ion-label></ion-item>
+        </ion-list>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 </ion-content>

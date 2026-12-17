@@ -7,7 +7,7 @@ import { addIcons } from 'ionicons';
 import {
   arrowBackOutline, arrowForwardOutline, cameraOutline, closeOutline,
   checkmarkOutline, warningOutline, lockClosedOutline, buildOutline,
-  refreshOutline, cloudDoneOutline, logOutOutline,
+  refreshOutline, cloudDoneOutline, logOutOutline, chevronDownOutline,
 } from 'ionicons/icons';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
@@ -16,6 +16,9 @@ const PLACA_RE = /^[A-Z]{3}[0-9]{2}[A-Z0-9]$/;
 const PLACA_KEY = 'woden_preop_placa';
 
 interface Foto { id: string; blob: Blob; preview: string; }
+interface Lugar { codigo: string; nombre: string; }
+
+const sinTildes = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 @Component({
   selector: 'app-preoperacional',
@@ -35,6 +38,12 @@ export class PreoperacionalPage implements OnInit, OnDestroy {
   errores: Record<string, string> = {};
 
   datos = { placa: '', km: '' };
+  /** Departamento y ciudad: opcionales, último campo antes de guardar. */
+  ubicaciones: { departamentos: Lugar[]; ciudades: (Lugar & { departamento: string })[] } = { departamentos: [], ciudades: [] };
+  departamento: Lugar | null = null;
+  ciudad: Lugar | null = null;
+  selector: 'departamento' | 'ciudad' | null = null;
+  filtro = '';
   resp: Record<string, string> = {};
   textos: Record<string, string> = {};
   evid: Record<string, Foto[]> = {};
@@ -65,6 +74,7 @@ export class PreoperacionalPage implements OnInit, OnDestroy {
       'build-outline': buildOutline,
       'refresh-outline': refreshOutline,
       'cloud-done-outline': cloudDoneOutline,
+      'chevron-down-outline': chevronDownOutline,
     });
   }
 
@@ -80,6 +90,8 @@ export class PreoperacionalPage implements OnInit, OnDestroy {
       await this.cargarEstadoDiario();
       this.cfg = await this.api.getPreopConfig();
       this.datos.placa = localStorage.getItem(PLACA_KEY) ?? '';
+      // Es opcional: si la lista no carga, el formulario se puede enviar igual.
+      this.api.getPreopUbicaciones().then((u) => (this.ubicaciones = u)).catch(() => this.toast('No se pudo cargar la lista de departamentos.'));
     } catch (e) {
       this.errorCarga = this.msg(e);
     } finally {
@@ -166,6 +178,24 @@ export class PreoperacionalPage implements OnInit, OnDestroy {
   // ── Entradas ──────────────────────────────────────────────────────────────
   onPlaca(v: string) { this.datos.placa = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); delete this.errores['placa']; this.mantEstado = null; }
   onKm(v: string) { this.datos.km = v.replace(/\D/g, '').slice(0, 7); delete this.errores['km']; }
+  // ── Ubicación ─────────────────────────────────────────────────────────────
+  abrirSelector(tipo: 'departamento' | 'ciudad') { this.filtro = ''; this.selector = tipo; }
+  get opciones(): Lugar[] {
+    const lista = this.selector === 'ciudad'
+      ? this.ubicaciones.ciudades.filter((c) => c.departamento === this.departamento?.codigo)
+      : this.ubicaciones.departamentos;
+    const f = sinTildes(this.filtro.trim());
+    return f ? lista.filter((o) => sinTildes(o.nombre).includes(f)) : lista;
+  }
+  elegir(o: Lugar | null) {
+    if (this.selector === 'ciudad') this.ciudad = o;
+    else {
+      if (o?.codigo !== this.departamento?.codigo) this.ciudad = null;
+      this.departamento = o;
+    }
+    this.selector = null;
+  }
+
   // ── Fotos ─────────────────────────────────────────────────────────────────
   private comprimir(file: File): Promise<Blob | null> {
     return new Promise((res) => {
@@ -329,7 +359,7 @@ export class PreoperacionalPage implements OnInit, OnDestroy {
     try {
       const respuestas = porCierre ? { q5: this.resp['q5'] } : { ...this.resp };
       this.resultado = await this.api.guardarPreopInspeccion(
-        { placa: this.datos.placa, kilometraje: this.datos.km, inicio: this.inicio, respuestas, textos: { ...this.textos } },
+        { placa: this.datos.placa, kilometraje: this.datos.km, inicio: this.inicio, respuestas, textos: { ...this.textos }, departamento: this.departamento?.codigo, ciudad: this.ciudad?.codigo },
         porCierre ? {} : this.blobs(Object.keys(this.cfg.preguntas)),
       );
       this.avisoAsistencia();
@@ -392,6 +422,7 @@ export class PreoperacionalPage implements OnInit, OnDestroy {
   nueva() {
     this.liberarFotos();
     this.resp = {}; this.textos = {}; this.errores = {};
+    this.departamento = null; this.ciudad = null;
     this.datos.km = ''; this.resultado = null; this.cerrado = false;
     this.mantEstado = null;
     this.inicio = new Date().toISOString();

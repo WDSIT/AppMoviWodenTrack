@@ -184,6 +184,10 @@ export class ApiService {
     return firstValueFrom(this.http.get<any>(`${this.apiUrl}/preoperacional-moto/config`));
   }
 
+  async getPreopUbicaciones() {
+    return firstValueFrom(this.http.get<any>(`${this.apiUrl}/preoperacional-moto/ubicaciones`));
+  }
+
   async getPreopMantenimientoEstado(placa: string) {
     return firstValueFrom(
       this.http.get<any>(`${this.apiUrl}/preoperacional-moto/mantenimiento/estado`, { params: { placa } })
